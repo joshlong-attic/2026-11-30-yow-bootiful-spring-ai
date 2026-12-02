@@ -4,6 +4,7 @@ import org.springaicommunity.agent.tools.SkillsTool;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.advisor.vectorstore.QuestionAnswerAdvisor;
 import org.springframework.ai.chat.prompt.PromptTemplate;
+import org.springframework.ai.document.Document;
 import org.springframework.ai.session.SessionService;
 import org.springframework.ai.session.advisor.SessionAdvisors;
 import org.springframework.ai.session.advisor.SessionMemoryAdvisor;
@@ -13,10 +14,13 @@ import org.springframework.ai.session.tool.SessionRecallTools;
 import org.springframework.ai.tool.ToolCallback;
 import org.springframework.ai.tool.ToolCallbackProvider;
 import org.springframework.ai.vectorstore.VectorStore;
+import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.Bean;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.repository.ListCrudRepository;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.web.SecurityFilterChain;
@@ -25,6 +29,8 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
+
+import java.util.List;
 
 import static org.springaicommunity.mcp.security.client.sync.config.McpClientOAuth2Configurer.mcpClientOAuth2;
 
@@ -38,9 +44,22 @@ public class AssistantApplication {
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http) {
         return http
-                .authorizeHttpRequests(auth -> auth.anyRequest().permitAll())
+//                .authorizeHttpRequests(auth -> auth.anyRequest().permitAll())
                 .with(mcpClientOAuth2(), Customizer.withDefaults())
                 .build();
+    }
+
+//    @Bean
+    ApplicationRunner pgVectorInitialization(VectorStore vectorStore, DogRepository dogRepository) {
+        return a -> {
+
+            dogRepository.findAll().forEach(dog -> {
+                var dogument = new Document("id: %s, name:  %s, description: %s".formatted(dog.id(),
+                        dog.name(), dog.description()
+                ));
+                vectorStore.add(List.of(dogument));
+            });
+        };
     }
 
     @Bean
@@ -70,22 +89,24 @@ public class AssistantApplication {
     }
 
     @Bean
-    ChatClient chatClient(ChatClient.Builder builder,
-                          SessionRecallTools recallTools,
-                          SessionAdvisors.Builder advisorsBuilder,
-                          QuestionAnswerAdvisor qa, ToolCallback skillsTool,
-                          ToolCallbackProvider mcpTools) {
+    ChatClient chatClient(
+            ChatClient.Builder builder,
+            SessionRecallTools recallTools,
+            SessionAdvisors.Builder advisorsBuilder,
+            QuestionAnswerAdvisor qa,
+            ToolCallback skillsTool,//
+            ToolCallbackProvider mcpTools //
+    ) {
         return builder
-                .defaultSystem("""
-                        you are an ai powered assistant to help people adopt an animal from Pooch Palace, 
-                        with locations in various cities including san francisco, tokyo, taipei, shanghai, new york, 
-                        london, auckland, singapore, paris, melbourne, brisbane, perth, and sydney.
-                        include whatever information you source from the skills.
-                        """)
-                .defaultTools(skillsTool, recallTools)
-                .defaultToolCallbacks(mcpTools)
-                //.defaultAdvisors(a -> a.advisors(qa)
-                //        .advisors(advisorsBuilder.build()))
+                .defaultSystem(
+                        """
+                                    you are an ai powered assistant to help people adopt an animal from Pooch Palace, 
+                                    with locations in various cities including san francisco, tokyo, taipei, shanghai, new york, 
+                                    london, auckland, singapore, paris, melbourne, brisbane, perth, and sydney.
+                                    include whatever information you source from the skills.
+                                """)
+                .defaultTools(skillsTool, recallTools, mcpTools)
+                .defaultAdvisors(a -> a.advisors(qa).advisors(advisorsBuilder.build()))
                 .build();
     }
 
@@ -126,4 +147,10 @@ class AssistantController {
 }
 
 record DogAdoptionSuggestion(int id, String name, String description) {
+}
+
+interface DogRepository extends ListCrudRepository<Dog, Integer> {
+}
+
+record Dog(@Id int id, String name, String description) {
 }

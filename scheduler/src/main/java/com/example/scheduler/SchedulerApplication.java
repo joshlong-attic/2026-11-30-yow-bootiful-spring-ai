@@ -4,6 +4,7 @@ import org.springframework.ai.mcp.annotation.McpTool;
 import org.springframework.ai.mcp.annotation.McpToolParam;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
@@ -24,7 +25,8 @@ class McpService {
     @McpTool(description = "schedule an appointment to pick up or adopt a pet from a Pooch Palace location")
     Instant schedule(@McpToolParam int dogId) {
         var i = Instant.now().plus(3, ChronoUnit.DAYS);
-        IO.println("scheduling " + dogId + " for " + i);
+        IO.println("scheduling " + SecurityContextHolder.getContext().getAuthentication().getName()
+                +" for dog "+ dogId + " at " + i);
         return i;
     }
 }
