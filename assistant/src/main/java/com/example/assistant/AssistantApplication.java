@@ -44,7 +44,6 @@ public class AssistantApplication {
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http) {
         return http
-//                .authorizeHttpRequests(auth -> auth.anyRequest().permitAll())
                 .with(mcpClientOAuth2(), Customizer.withDefaults())
                 .build();
     }
