@@ -11,22 +11,36 @@ import org.springframework.ai.session.compaction.TurnCountTrigger;
 import org.springframework.ai.session.compaction.WindowCompactionStrategy;
 import org.springframework.ai.session.tool.SessionRecallTools;
 import org.springframework.ai.tool.ToolCallback;
+import org.springframework.ai.tool.ToolCallbackProvider;
 import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.Bean;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.security.config.Customizer;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
 
+import static org.springaicommunity.mcp.security.client.sync.config.McpClientOAuth2Configurer.mcpClientOAuth2;
+
 @SpringBootApplication
 public class AssistantApplication {
 
     public static void main(String[] args) {
         SpringApplication.run(AssistantApplication.class, args);
+    }
+
+    @Bean
+    SecurityFilterChain securityFilterChain(HttpSecurity http) {
+        return http
+                .authorizeHttpRequests(auth -> auth.anyRequest().permitAll())
+                .with(mcpClientOAuth2(), Customizer.withDefaults())
+                .build();
     }
 
     @Bean
@@ -59,7 +73,8 @@ public class AssistantApplication {
     ChatClient chatClient(ChatClient.Builder builder,
                           SessionRecallTools recallTools,
                           SessionAdvisors.Builder advisorsBuilder,
-                          QuestionAnswerAdvisor qa, ToolCallback skillsTool) {
+                          QuestionAnswerAdvisor qa, ToolCallback skillsTool,
+                          ToolCallbackProvider mcpTools) {
         return builder
                 .defaultSystem("""
                         you are an ai powered assistant to help people adopt an animal from Pooch Palace, 
@@ -68,8 +83,9 @@ public class AssistantApplication {
                         include whatever information you source from the skills.
                         """)
                 .defaultTools(skillsTool, recallTools)
-                .defaultAdvisors(a -> a.advisors(qa)
-                        .advisors(advisorsBuilder.build()))
+                .defaultToolCallbacks(mcpTools)
+                //.defaultAdvisors(a -> a.advisors(qa)
+                //        .advisors(advisorsBuilder.build()))
                 .build();
     }
 
