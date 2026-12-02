@@ -16,12 +16,12 @@ public class AuthApplication {
         SpringApplication.run(AuthApplication.class, args);
     }
 
-//    @Bean
-//    Customizer<HttpSecurity> securityCustomizer() {
-//        return http -> http
-//                .oauth2AuthorizationServer(a -> a
-//                        .oidc(Customizer.withDefaults()));
-//    }
+    @Bean
+    Customizer<HttpSecurity> securityCustomizer() {
+        return http -> http
+                .oauth2AuthorizationServer(o -> o
+                        .oidc(Customizer.withDefaults()));
+    }
 
     @Bean
     JdbcUserDetailsManager detailsManager(DataSource dataSource) {
