@@ -17,14 +17,7 @@ public class AuthApplication {
     }
 
     @Bean
-    Customizer<HttpSecurity> securityCustomizer() {
-        return http -> http
-                .oauth2AuthorizationServer(o -> o
-                        .oidc(Customizer.withDefaults()));
-    }
-
-    @Bean
-    JdbcUserDetailsManager detailsManager(DataSource dataSource) {
+    JdbcUserDetailsManager jdbcUserDetailsManager(DataSource dataSource) {
         return new JdbcUserDetailsManager(dataSource);
     }
 }

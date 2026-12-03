@@ -16,17 +16,20 @@ public class SchedulerApplication {
     public static void main(String[] args) {
         SpringApplication.run(SchedulerApplication.class, args);
     }
-
 }
 
 @Service
-class McpService {
+class Scheduler {
 
-    @McpTool(description = "schedule an appointment to pick up or adopt a pet from a Pooch Palace location")
+    @McpTool(description = "schedule an appoitment to pick up or adopt a dog from a Pooch Palace location")
     Instant schedule(@McpToolParam int dogId) {
-        var i = Instant.now().plus(3, ChronoUnit.DAYS);
-        IO.println("scheduling " + SecurityContextHolder.getContext().getAuthentication().getName()
-                +" for dog "+ dogId + " at " + i);
+        var i = Instant
+                .now()
+                .plus(3, ChronoUnit.DAYS);
+        IO.println(
+                "hi, "+ SecurityContextHolder.getContextHolderStrategy()
+                        .getContext().getAuthentication().getName() +
+                ", scheduling " + dogId + " for " + i);
         return i;
     }
 }
